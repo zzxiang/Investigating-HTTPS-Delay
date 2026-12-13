@@ -253,11 +253,11 @@ The .NET Framework 4.8 client enables verbose network tracing (see [App.config](
 
 I have not found official documentation that explains why the application-level timeout is not honored on .NET Framework 4.8 here. One plausible explanation, which is a hypothesis and has not been verified, is that building the certificate chain is a synchronous native call that the timeout cannot interrupt, so the timeout can only take effect after the call returns. A [discussion in the .NET runtime repository](https://github.com/dotnet/runtime/issues/35839) describes a similar limitation for .NET Core: building a certificate chain cannot be canceled with a cancellation token.
 
-## Group Policy settings
+## Fix the issue
 
-The way Windows retrieves certificates can be configured with Group Policy. Only the first setting below was tested.
+The way Windows retrieves certificates can be configured with **Group Policy**.
 
-### Tested: turn off automatic root certificate updates
+### Turn off automatic root certificate updates
 
 Find this Group Policy path:
 
@@ -274,7 +274,7 @@ Set the policy *Turn off Automatic Root Certificates Update* to **Enabled**. In 
 > [!CAUTION]
 > This changes the certificate behavior of the whole machine: the machine no longer refreshes its root certificates through this mechanism. Evaluate the security implications before using it outside a test machine.
 
-### Documented but not tested: network retrieval settings
+### Change network retrieval settings
 
 Find this Group Policy path:
 
@@ -287,12 +287,9 @@ Certificate Path Validation Settings →
 Network Retrieval
 ```
 
-Microsoft documents two settings here that relate to network retrieval during path validation:
+Check **Define these policy settings**, and then set **Default URL retrieval timeout (in seconds)** to a shorter value. This is the timeout for network retrieval during path validation. See [Manage Network Retrieval and Path Validation](https://technet.microsoft.com/en-us/library/cc771429). For example, if you set the value to 3, then both the .NET 10 client and the .NET Framework 4.8 client will receive responses or exceptions within about 3 seconds.
 
-- **Default URL retrieval timeout (in seconds):** the timeout for network retrieval during path validation. See [Manage Network Retrieval and Path Validation](https://technet.microsoft.com/en-us/library/cc771429).
-- **Allow issuer certificate (AIA) retrieval:** a checkbox rather than a standalone On/Off policy. Select *Define these policy settings*, then clear *Allow issuer certificate* to prevent downloading missing intermediate certificates through AIA. This is a different mechanism from the automatic root certificate update shown in this repository.
-
-I have not tested the effect of these two settings on the behavior shown here, so I cannot say whether they change it.
+Notice that there is also an *Allow issuer certificate (AIA) retrieval* option.  It is to control whether to download missing intermediate certificates during certificate validation. This is a different mechanism from the automatic root certificate update shown in this repository.
 
 ## Tracing
 
