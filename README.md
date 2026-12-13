@@ -28,20 +28,17 @@ In my runs, it showed two things:
 
 The **Admin** column says whether the script needs an elevated PowerShell (run as administrator):
 
-- **Yes**: the script's own comment or error message says so, or (for [Remove-Registry.ps1](Remove-Registry.ps1)) it changes values under `HKLM`.
-- **TODO**: I have not confirmed whether the script needs administrator rights.
-
 | Script | Admin | Purpose |
 | --- | --- | --- |
 | [Bind-New-Certificate.ps1](Bind-New-Certificate.ps1) | Yes | Creates a self-signed certificate and binds it to port 8443 for the server |
 | [Unbind-Certificate.ps1](Unbind-Certificate.ps1) | Yes | Removes the certificate binding from port 8443 |
-| [Launch-Server.ps1](Launch-Server.ps1) | TODO | Starts the server |
-| [Launch-Client.ps1](Launch-Client.ps1) | TODO | Runs the .NET 10 client |
-| [Launch-Client48.ps1](Launch-Client48.ps1) | TODO | Runs the .NET Framework 4.8 client |
+| [Launch-Server.ps1](Launch-Server.ps1) | No | Starts the server |
+| [Launch-Client.ps1](Launch-Client.ps1) | No | Runs the .NET 10 client |
+| [Launch-Client48.ps1](Launch-Client48.ps1) | No | Runs the .NET Framework 4.8 client |
 | [Add-Firewall-Rule.ps1](Add-Firewall-Rule.ps1) | Yes | Adds a firewall rule that blocks all outbound traffic |
 | [Remove-Firewall-Rule.ps1](Remove-Firewall-Rule.ps1) | Yes | Removes that firewall rule |
 | [Remove-Registry.ps1](Remove-Registry.ps1) | Yes | Deletes two registry values that hold the certificate auto-update state, to force a fresh network request during validation |
-| [Generate-Certificate.ps1](Generate-Certificate.ps1) | TODO | Optional. Creates a self-signed certificate and exports it as a `.crt` and a `.pfx` file |
+| [Generate-Certificate.ps1](Generate-Certificate.ps1) | Yes | Optional. Creates a self-signed certificate and exports it as a `.crt` and a `.pfx` file |
 | [Verify-Certificate.ps1](Verify-Certificate.ps1) | Yes | Optional. Verifies the exported certificate with `certutil` and prints the related CAPI2 events, without using a client |
 
 ## Background
