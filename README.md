@@ -238,7 +238,7 @@ If you do not see the behavior, a few things are worth confirming first. These a
 | The .NET Framework 4.8 timeout is not honored because building the certificate chain is a synchronous native call | Hypothesis, not verified. No official documentation found. The only evidence I have is `network.log` from my runs |
 | Group Policy settings under *Certificate Path Validation Settings → Network Retrieval* (retrieval timeout, AIA retrieval) | Documented but not tested |
 
-## Understanding the results
+## Understand the results
 
 | Client | Configured timeout | Elapsed time in the run shown in Step 7 |
 | --- | --- | --- |
