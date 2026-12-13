@@ -278,9 +278,29 @@ Certificate Path Validation Settings →
 Network Retrieval
 ```
 
-Check **Define these policy settings**, and then set **Default URL retrieval timeout (in seconds)** to a shorter value. This is the timeout for network retrieval during path validation. See [Manage Network Retrieval and Path Validation](https://technet.microsoft.com/en-us/library/cc771429). For example, if you set the value to 3, then both the .NET 10 client and the .NET Framework 4.8 client will receive responses or exceptions within about 3 seconds.
+Check **Define these policy settings**, and then set **Default URL retrieval timeout (in seconds)** to a shorter value. This is the timeout for network retrieval during path validation. See [Manage Network Retrieval and Path Validation](https://technet.microsoft.com/en-us/library/cc771429). For example, if you set the value to 3, then both the .NET 10 client and the .NET Framework 4.8 client will receive responses within about 3 seconds.
 
-Notice that there is also an *Allow issuer certificate (AIA) retrieval* option.  It is to control whether to download missing intermediate certificates during certificate validation. This is a different mechanism from the automatic root certificate update shown in this repository.
+Below is the output of a single run of the .NET 10 client on my machine with the value set to 3.
+
+```plain
+Client sending request at 2026-12-13T17:14:06.7882835+09:00
+Client received response at 2026-12-13T17:14:09.9123228+09:00
+<html><body><h1>Hello from the Simple Server!</h1></body></html>
+Client elapsed time: 3125.52 ms
+```
+
+Below is the output of a single run of the .NET Framework 4.8 client.
+
+```plain
+Client sending request at 2026-12-13T17:14:33.6739338+09:00
+Client received response at 2026-12-13T17:14:36.7573639+09:00
+<html><body><h1>Hello from the Simple Server!</h1></body></html>
+Client elapsed time: 3080.32 ms
+```
+
+Again, note that the 3-second response may not reproduce every time. Once the 3-second response happens, the following runs may receive responses immediately for a while.
+
+Also notice that there is an *Allow issuer certificate (AIA) retrieval* option in the *Network Retrieval* panel. It is to control whether to download missing intermediate certificates during certificate validation. This is a different mechanism from the automatic root certificate update shown in this repository.
 
 ## Tracing
 
