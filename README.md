@@ -1,15 +1,18 @@
 # CAPI2 HTTPS Timeout
 
-Reproduce an HTTPS timeout caused by a quiet Windows behavior, and watch it happen in the CAPI2 event log.
+Try to reproduce an HTTPS timeout that may be caused by a quiet Windows behavior, and look for it in the CAPI2 event log.
+
+> [!IMPORTANT]
+> This demo does not behave the same way in every run. In my runs, the CAPI2 events did not always appear, and blocking outbound traffic did not always produce a timeout. Please read [Reproducibility and known limitations](#reproducibility-and-known-limitations) before you start.
 
 ## Overview
 
-This repository reproduces a puzzling problem: HTTPS requests from a Windows client to a server time out, even though the two programs are on the same LAN (or even the same machine) and a ping only takes 1 ms.
+This repository tries to reproduce a puzzling problem: HTTPS requests from a Windows client to a server time out, even though the two programs are on the same LAN (or even the same machine) and a ping takes less than 1 ms.
 
-It demonstrates two things:
+In my runs, it showed two things:
 
-1. **Certificate validation can make Windows go to the Internet.** When a client validates a server certificate, Windows may try to update its root certificates over the Internet. If outbound traffic is blocked, the HTTPS request waits until that attempt times out. The attempt appears in the CAPI2 event log as Event ID 52 ("Retrieve Object from Network"), followed by Event ID 53.
-2. **The timeout you set is not always the timeout you get.** With a request timeout of 5 seconds, the .NET 10 client fails after about 5 seconds, but the .NET Framework 4.8 client fails after more than 10 seconds.
+1. **Certificate validation may make Windows go to the Internet.** When a client validates a server certificate, Windows may try to update its root certificates over the Internet. If outbound traffic is blocked, the HTTPS request may wait until that attempt times out. In some of my runs, the attempt appeared in the CAPI2 event log as Event ID 52 ("Retrieve Object from Network"), followed by Event ID 53. It did not appear in every run. After I turned on the Group Policy *Turn off Automatic Root Certificates Update*, the timeout no longer happened in this demo.
+2. **The timeout you set is not always the timeout you get.** With a request timeout of 5 seconds, the .NET 10 client failed after about 5 seconds in my runs, but the .NET Framework 4.8 client failed after more than 10 seconds (11.3 seconds in the run shown in Step 7).
 
 ## Contents
 
@@ -23,20 +26,23 @@ It demonstrates two things:
 
 ### Scripts
 
-Scripts marked **(admin)** must be run in an elevated PowerShell (as administrator).
+The **Admin** column says whether the script needs an elevated PowerShell (run as administrator):
 
-| Script | Purpose |
-| --- | --- |
-| [Bind-New-Certificate.ps1](Bind-New-Certificate.ps1) | **(admin)** Creates a self-signed certificate and binds it to port 8443 for the server |
-| [Unbind-Certificate.ps1](Unbind-Certificate.ps1) | **(admin)** Removes the certificate binding from port 8443 |
-| [Launch-Server.ps1](Launch-Server.ps1) | Starts the server |
-| [Launch-Client.ps1](Launch-Client.ps1) | Runs the .NET 10 client |
-| [Launch-Client48.ps1](Launch-Client48.ps1) | Runs the .NET Framework 4.8 client |
-| [Add-Firewall-Rule.ps1](Add-Firewall-Rule.ps1) | **(admin)** Adds a firewall rule that blocks all outbound traffic |
-| [Remove-Firewall-Rule.ps1](Remove-Firewall-Rule.ps1) | **(admin)** Removes that firewall rule |
-| [Remove-Registry.ps1](Remove-Registry.ps1) | **(admin)** Deletes two registry values that hold the certificate auto-update state, to force a fresh network request during validation |
-| [Generate-Certificate.ps1](Generate-Certificate.ps1) | Optional. Creates a self-signed certificate and exports it as a `.crt` and a `.pfx` file |
-| [Verify-Certificate.ps1](Verify-Certificate.ps1) | **(admin)** Optional. Verifies the exported certificate with `certutil` and prints the related CAPI2 events, without using a client |
+- **Yes**: the script's own comment or error message says so, or (for [Remove-Registry.ps1](Remove-Registry.ps1)) it changes values under `HKLM`.
+- **TODO**: I have not confirmed whether the script needs administrator rights.
+
+| Script | Admin | Purpose |
+| --- | --- | --- |
+| [Bind-New-Certificate.ps1](Bind-New-Certificate.ps1) | Yes | Creates a self-signed certificate and binds it to port 8443 for the server |
+| [Unbind-Certificate.ps1](Unbind-Certificate.ps1) | Yes | Removes the certificate binding from port 8443 |
+| [Launch-Server.ps1](Launch-Server.ps1) | TODO | Starts the server |
+| [Launch-Client.ps1](Launch-Client.ps1) | TODO | Runs the .NET 10 client |
+| [Launch-Client48.ps1](Launch-Client48.ps1) | TODO | Runs the .NET Framework 4.8 client |
+| [Add-Firewall-Rule.ps1](Add-Firewall-Rule.ps1) | Yes | Adds a firewall rule that blocks all outbound traffic |
+| [Remove-Firewall-Rule.ps1](Remove-Firewall-Rule.ps1) | Yes | Removes that firewall rule |
+| [Remove-Registry.ps1](Remove-Registry.ps1) | Yes | Deletes two registry values that hold the certificate auto-update state, to force a fresh network request during validation |
+| [Generate-Certificate.ps1](Generate-Certificate.ps1) | TODO | Optional. Creates a self-signed certificate and exports it as a `.crt` and a `.pfx` file |
+| [Verify-Certificate.ps1](Verify-Certificate.ps1) | Yes | Optional. Verifies the exported certificate with `certutil` and prints the related CAPI2 events, without using a client |
 
 ## Background
 
@@ -48,9 +54,11 @@ The original system is a client/server product deployed on-premises. The client 
 
 When the system was deployed to a new production environment, HTTPS requests from the client to the server often timed out, even though the two machines were on the same LAN and ping replies only took 1 ms.
 
-### The cause
+### The suspected cause
 
-When the client validates the server certificate, Windows may, depending on the cache state of the machine, access the Internet to update its root certificates. Outbound traffic to the Internet was blocked (possibly by a firewall), so that access waited until it timed out. As a result, the HTTPS request to the server timed out as well.
+When the client validates the server certificate, Windows may, depending on the cache state of the machine, try to access the Internet to update its root certificates. Outbound traffic to the Internet was blocked (possibly by a firewall), so that access may have waited until it timed out, and the HTTPS request to the server timed out as well.
+
+This repository contains no data from the original environment. What it offers is the demo below, which shows a similar pattern on a test machine, but not in every run.
 
 ## Environment
 
@@ -85,6 +93,9 @@ dotnet --version
 > [!WARNING]
 > These steps change your system. Step 1 binds a certificate to port 8443, Step 4 blocks all outbound traffic from the machine, and Step 5 deletes two registry values under `HKLM`. If you can, run them in a virtual machine, and clean up afterwards (Step 9).
 
+> [!NOTE]
+> The results below are from my runs. They did not come out the same every time. See [Reproducibility and known limitations](#reproducibility-and-known-limitations).
+
 ### Step 1: Bind a self-signed certificate
 
 Run [Bind-New-Certificate.ps1](Bind-New-Certificate.ps1) **as administrator**. It creates a self-signed certificate and binds it to port 8443, which is the port the server listens on.
@@ -105,7 +116,7 @@ On the same machine as the server, run a client. The two clients differ a little
 - .NET 10: [Launch-Client.ps1](Launch-Client.ps1)
 - .NET Framework 4.8: [Launch-Client48.ps1](Launch-Client48.ps1)
 
-While Internet access is not blocked, the server prints a line for each request:
+While Internet access is not blocked, the server prints a line for each request. This is the output from my runs (your timestamps and ports will differ):
 
 ```text
 Server received request at 2026-11-28T11:27:26.3025425+09:00 [GET] from [::1]:51507
@@ -121,7 +132,7 @@ Client received response at 2026-11-28T11:27:26.3156396+09:00
 Client elapsed time: 170.15 ms
 ```
 
-The client received the response right after the request was sent. This is the baseline.
+In this run, the client received the response right after the request was sent. This is the baseline.
 
 ### Step 4: Block outbound traffic
 
@@ -137,12 +148,14 @@ Then try to reach any website, for example `ping github.com`, to confirm that In
 
 ### Step 5: Clear the certificate cache state
 
-Run [Remove-Registry.ps1](Remove-Registry.ps1) **as administrator**. It prints:
+Run [Remove-Registry.ps1](Remove-Registry.ps1) **as administrator**. In my run, it printed:
 
 ```text
 Removed registry value: HKLM:\SOFTWARE\Microsoft\SystemCertificates\AuthRoot\AutoUpdate\EncodedCtl
 Removed registry value: HKLM:\SOFTWARE\Microsoft\SystemCertificates\AuthRoot\AutoUpdate\LastSyncTime
 ```
+
+The script prints a line only for a value that exists, so it prints nothing for a value that is already absent.
 
 ### Step 6: Turn on the CAPI2 log
 
@@ -156,9 +169,9 @@ wevtutil sl Microsoft-Windows-CAPI2/Operational /e:true
 
 ### Step 7: Run the clients again
 
-The two clients behave differently here.
+The two clients behaved differently in my runs.
 
-The .NET 10 client times out after 5 seconds, because the HTTP request timeout is set to 5 seconds in the client source code:
+The .NET 10 client timed out after 5 seconds, which matches the HTTP request timeout of 5 seconds in the client source code:
 
 ```powershell
 PS > .\Launch-Client.ps1
@@ -167,7 +180,7 @@ Client received exception at 2026-11-28T22:17:11.6584373+09:00: TaskCanceledExce
 Client elapsed time: 5023.06 ms
 ```
 
-The .NET Framework 4.8 client times out after more than 10 seconds, even though the timeout is also set to 5 seconds in its source code:
+The .NET Framework 4.8 client timed out after more than 10 seconds, even though the timeout is also set to 5 seconds in its source code:
 
 ```powershell
 PS > .\Launch-Client48.ps1
@@ -176,9 +189,11 @@ Client received exception at 2026-11-28T22:18:19.3164587+09:00: TaskCanceledExce
 Client elapsed time: 11319.91 ms
 ```
 
+These are the outputs of single runs. In other runs, blocking outbound traffic did not always produce a timeout, so a client may return normally here (see [Reproducibility and known limitations](#reproducibility-and-known-limitations)).
+
 ### Step 8: Inspect the CAPI2 log
 
-In Event Viewer, open the CAPI2 log and look for Event ID 52 ("Retrieve Object from Network") followed by Event ID 53. These events are the attempt that Windows made to retrieve an object from the network.
+In Event Viewer, open the CAPI2 log and look for Event ID 52 ("Retrieve Object from Network") followed by Event ID 53. In my runs, these events were the attempt that Windows made to retrieve an object from the network. In some runs, the request left no such events.
 
 ### Step 9: Clean up
 
@@ -191,37 +206,61 @@ In Event Viewer, open the CAPI2 log and look for Event ID 52 ("Retrieve Object f
    ```
 
 4. If you changed any Group Policy setting described below, set it back as well.
+5. Step 5 deleted two registry values. None of the scripts in this repository restores them.
 
 ## Optional: trigger the events without a client
 
-You can also trigger the same network retrieval without running a client, by verifying a certificate with `certutil`.
+You may also be able to trigger a similar network retrieval without running a client, by verifying a certificate with `certutil`.
 
 1. Run [Generate-Certificate.ps1](Generate-Certificate.ps1). It creates a self-signed certificate and exports it as `Zhixiang.CAPI2-HTTPS-Timeout.crt` and `Zhixiang.CAPI2-HTTPS-Timeout.pfx`.
-2. With Steps 4 and 5 applied, run [Verify-Certificate.ps1](Verify-Certificate.ps1) **as administrator**. The script turns on the CAPI2 log, verifies the `.crt` file with `certutil -verify`, and then prints the events with ID 20, 52 and 53 recorded in the last 20 seconds. Event ID 20 marks the completion of retrieving a third-party root certificate from the network. When the script ends, it restores the log to its previous setting, so Step 6 is not needed for it.
+2. With Steps 4 and 5 applied, run [Verify-Certificate.ps1](Verify-Certificate.ps1) **as administrator**. The script turns on the CAPI2 log, verifies the `.crt` file with `certutil -verify`, and then prints the events with ID 20, 52 and 53 recorded in the last 20 seconds. Event ID 20 marks the completion of retrieving a third-party root certificate from the network. If no such event was recorded, the script says so. When the script ends, it restores the log to its previous setting, so Step 6 is not needed for it.
 
 > [!NOTE]
-> The exported `.pfx` file uses the fixed password `password123`. It is for demo purpuse only. Delete the exported files when you are done.
+> The exported `.pfx` file uses the fixed password `password123`. It is for demo purposes only. Delete the exported files when you are done.
+
+## Reproducibility and known limitations
+
+This demo does not behave the same way in every run. The two points below are observations from my own runs. They are not conclusions. I do not know the causes, I have not found a way to make the timeout happen every time, and I have not investigated them further.
+
+1. **CAPI2 events may not appear.** In some runs, an HTTPS request left no Event ID 52 or 53 in the CAPI2 log.
+2. **Blocking outbound traffic does not always produce a timeout.** In my runs, after a timeout had happened once, Windows seemed not to time out again for a period of time. Restarting the machine did not change this. I do not know why, and I do not know how long this period lasts.
+
+If you do not see the behavior, a few things are worth confirming first. These are only the preconditions of the steps above, not a fix for the two observations:
+
+- Step 3 works as the baseline: the client gets a response quickly while outbound traffic is not blocked.
+- The firewall rule from Step 4 exists, and a request to a public website such as `ping github.com` fails.
+- The CAPI2 log is turned on (Step 6) before you run the clients in Step 7.
+
+### What was tested
+
+| Statement | Status |
+| --- | --- |
+| With outbound traffic blocked, the .NET 10 client timed out after about 5 seconds and the .NET Framework 4.8 client after more than 10 seconds | Observed in my runs (the numbers in Step 7 are from single runs). Not observed in every run |
+| Event ID 52 followed by 53 appeared in the CAPI2 log | Observed in some runs. Not observed in every run |
+| With the Group Policy *Turn off Automatic Root Certificates Update* set to Enabled, the timeout no longer happened | Tested in this demo |
+| The .NET Framework 4.8 timeout is not honored because building the certificate chain is a synchronous native call | Hypothesis, not verified. No official documentation found. The only evidence I have is `network.log` from my runs |
+| Group Policy settings under *Certificate Path Validation Settings → Network Retrieval* (retrieval timeout, AIA retrieval) | Documented but not tested |
 
 ## Understanding the results
 
-| Client | Configured timeout | Observed |
+| Client | Configured timeout | Elapsed time in the run shown in Step 7 |
 | --- | --- | --- |
 | .NET 10 | 5 s | 5,023.06 ms |
 | .NET Framework 4.8 | 5 s | 11,319.91 ms |
 
-Both clients run into the same problem: the HTTPS request cannot finish while Windows waits for the certificate retrieval to time out. They differ only in when they give up.
+In the runs where the timeout happened, both clients were affected under the same conditions: outbound traffic blocked and the registry values from Step 5 removed. A likely explanation is that the HTTPS request cannot finish while Windows waits for the certificate retrieval to time out. The Group Policy described below made the timeout go away in this demo, which fits that explanation. The two clients differed in when they gave up.
 
-Both clients accept any server certificate: the certificate validation callback in each of them always returns `true`. So the delay does not come from a rejected certificate. It suggests that the wait happens while Windows builds the certificate chain, before the callback is able to decide anything.
+Both clients accept any server certificate: the certificate validation callback in each of them always returns `true`. So the delay does not come from a certificate rejected by the callback. It suggests that the wait happens while Windows builds the certificate chain, before the callback is able to decide anything.
 
-The .NET Framework 4.8 client enables verbose network tracing (see [App.config](Client48/App.config)) and writes it to `network.log` in the same directory as `Client48.exe`, so you can see where the time goes.
+The .NET Framework 4.8 client enables verbose network tracing (see [App.config](Client48/App.config)) and writes it to `network.log` in the same directory as `Client48.exe`, which may help show where the time goes.
 
 I have not found official documentation that explains why the application-level timeout is not honored on .NET Framework 4.8 here. One plausible explanation, which is a hypothesis and has not been verified, is that building the certificate chain is a synchronous native call that the timeout cannot interrupt, so the timeout can only take effect after the call returns. A [discussion in the .NET runtime repository](https://github.com/dotnet/runtime/issues/35839) describes a similar limitation for .NET Core: building a certificate chain cannot be canceled with a cancellation token.
 
-## Configure the Windows behavior
+## Group Policy settings
 
-The way Windows retrieves certificates can be configured with Group Policy.
+The way Windows retrieves certificates can be configured with Group Policy. Only the first setting below was tested.
 
-### Turn off automatic root certificate updates
+### Tested: turn off automatic root certificate updates
 
 Find this Group Policy path:
 
@@ -233,12 +272,12 @@ Internet Communication Management →
 Internet Communication Settings
 ```
 
-Set the policy *Turn off Automatic Root Certificates Update* to **Enabled**. This stops that particular update mechanism, but it does not disable all network retrieval during chain building. With this policy enabled, the client no longer times out in this demo.
+Set the policy *Turn off Automatic Root Certificates Update* to **Enabled**. In my runs of this demo, the timeout no longer happened with this policy enabled. This policy turns off the automatic root certificate update mechanism only. I did not test its effect on any other kind of network retrieval during chain building.
 
 > [!CAUTION]
 > This changes the certificate behavior of the whole machine: the machine no longer refreshes its root certificates through this mechanism. Evaluate the security implications before using it outside a test machine.
 
-### Network retrieval settings (documented, not tested here)
+### Documented but not tested: network retrieval settings
 
 Find this Group Policy path:
 
@@ -256,11 +295,11 @@ Microsoft documents two settings here that relate to network retrieval during pa
 - **Default URL retrieval timeout (in seconds):** the timeout for network retrieval during path validation. See [Manage Network Retrieval and Path Validation](https://technet.microsoft.com/en-us/library/cc771429).
 - **Allow issuer certificate (AIA) retrieval:** a checkbox rather than a standalone On/Off policy. Select *Define these policy settings*, then clear *Allow issuer certificate* to prevent downloading missing intermediate certificates through AIA. This is a different mechanism from the automatic root certificate update shown in this repository.
 
-This repository has not tested the effect of these two settings on the behavior shown here.
+I have not tested the effect of these two settings on the behavior shown here, so I cannot say whether they change it.
 
 ## Tracing
 
-- **CAPI2 log:** the CAPI2 event log in Event Viewer records the certificate retrieval attempts (see Step 6 and Step 8).
+- **CAPI2 log:** the CAPI2 event log in Event Viewer may record the certificate retrieval attempts (see Step 6 and Step 8).
 - **`network.log`:** the .NET Framework 4.8 client writes a verbose network trace to this file, next to `Client48.exe`.
 
 ## References
