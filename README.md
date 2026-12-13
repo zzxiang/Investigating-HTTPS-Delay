@@ -244,7 +244,7 @@ The .NET Framework 4.8 client enables verbose network tracing (see [App.config](
 
 I have not found official documentation that explains why the application-level timeout is not honored on .NET Framework 4.8 here. One plausible explanation, which is a hypothesis and has not been verified, is that building the certificate chain is a synchronous native call that the timeout cannot interrupt, so the timeout can only take effect after the call returns. A [discussion in the .NET runtime repository](https://github.com/dotnet/runtime/issues/35839) describes a similar limitation for .NET Core: building a certificate chain cannot be canceled with a cancellation token.
 
-## Fix the issue
+## Ways to avoid the timeout
 
 The way Windows retrieves certificates can be configured with **Group Policy**.
 
