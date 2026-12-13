@@ -186,11 +186,11 @@ Client received exception at 2026-11-28T22:18:19.3164587+09:00: TaskCanceledExce
 Client elapsed time: 11319.91 ms
 ```
 
-These are the outputs of single runs. In other runs, blocking outbound traffic did not always produce a timeout, so a client may return normally here (see [Reproducibility and known limitations](#reproducibility-and-known-limitations)).
+These are the outputs of single runs. In other runs, blocking outbound traffic did not always produce a timeout, so a client may return normally here (see [Reproducibility and known limitations](#reproducibility-and-known-limitations)). Wait for a while and run the clients again to reproduce the timeout again. You may need to repeat the process multiple times.
 
 ### Step 8: Inspect the CAPI2 log
 
-In Event Viewer, open the CAPI2 log and look for Event ID 52 ("Retrieve Object from Network") followed by Event ID 53. In my runs, these events were the attempt that Windows made to retrieve an object from the network. In some runs, the request left no such events.
+In Event Viewer, open the CAPI2 log and look for Event ID 52 ("Retrieve Object from Network") followed by Event ID 53, and also Event ID 20 later. In my runs, these events were the attempt that Windows made to retrieve infomation from the network to update the certificate store. In some runs, the request left no such events.
 
 ### Step 9: Clean up
 
@@ -211,6 +211,7 @@ You may also be able to trigger a similar network retrieval without running a cl
 
 1. Run [Generate-Certificate.ps1](Generate-Certificate.ps1). It creates a self-signed certificate and exports it as `Zhixiang.CAPI2-HTTPS-Timeout.crt` and `Zhixiang.CAPI2-HTTPS-Timeout.pfx`.
 2. With Steps 4 and 5 applied, run [Verify-Certificate.ps1](Verify-Certificate.ps1) **as administrator**. The script turns on the CAPI2 log, verifies the `.crt` file with `certutil -verify`, and then prints the events with ID 20, 52 and 53 recorded in the last 20 seconds. Event ID 20 marks the completion of retrieving a third-party root certificate from the network. If no such event was recorded, the script says so. When the script ends, it restores the log to its previous setting, so Step 6 is not needed for it.
+3. You may need to wait and perform step 2 again to reproduce the timeout and events.
 
 > [!NOTE]
 > The exported `.pfx` file uses the fixed password `password123`. It is for demo purposes only. Delete the exported files when you are done.
