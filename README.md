@@ -229,16 +229,6 @@ If you do not see the behavior, a few things are worth confirming first. These a
 - The firewall rule from Step 4 exists, and a request to a public website such as `ping github.com` fails.
 - The CAPI2 log is turned on (Step 6) before you run the clients in Step 7.
 
-### What was tested
-
-| Statement | Status |
-| --- | --- |
-| With outbound traffic blocked, the .NET 10 client timed out after about 5 seconds and the .NET Framework 4.8 client after more than 10 seconds | Observed in my runs (the numbers in Step 7 are from single runs). Not observed in every run |
-| Event ID 52 followed by 53 appeared in the CAPI2 log | Observed in some runs. Not observed in every run |
-| With the Group Policy *Turn off Automatic Root Certificates Update* set to Enabled, the timeout no longer happened | Tested in this demo |
-| The .NET Framework 4.8 timeout is not honored because building the certificate chain is a synchronous native call | Hypothesis, not verified. No official documentation found. The only evidence I have is `network.log` from my runs |
-| Group Policy settings under *Certificate Path Validation Settings → Network Retrieval* (retrieval timeout, AIA retrieval) | Documented but not tested |
-
 ## Understand the results
 
 | Client | Configured timeout | Elapsed time in the run shown in Step 7 |
