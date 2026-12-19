@@ -89,7 +89,7 @@ dotnet --version
 
 > [!WARNING]
 > These steps change your system. Step 1 binds a certificate to port 8443, Step 4 blocks all outbound traffic from the machine, and Step 5 deletes two registry values under `HKLM`. If you can, run them in a virtual machine, and clean up afterwards (Step 9).
-
+>
 > [!NOTE]
 > The results below are from my runs. They did not come out the same every time. See [Reproducibility and known limitations](#reproducibility-and-known-limitations).
 
