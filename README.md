@@ -191,7 +191,7 @@ These are the outputs of single runs. In other runs, blocking outbound traffic d
 
 ### Step 8: Inspect the CAPI2 log
 
-In Event Viewer, open the CAPI2 log and look for Event ID 52 ("Retrieve Object from Network") followed by Event ID 53, and later Event ID 20, which marks the completion of retrieving a third-party root certificate from the network. Not every request left such events; see [How to read a run](#how-to-read-a-run).
+In Event Viewer, open the CAPI2 log and look for Event ID 52 ("Retrieve Object from Network") followed by Event ID 53, and later Event ID 20, which marks the completion of retrieving a third-party root certificate from the network. But note that not every request left such events; see [How to read a run](#how-to-read-a-run).
 
 ### Step 9: Clean up
 
@@ -271,7 +271,7 @@ How I plan to try it:
 3. Run the clients again, and look at the CAPI2 log as in Step 8.
 4. To undo it, run [Untrust-Certificate.ps1](Untrust-Certificate.ps1) **as administrator**.
 
-Keep in mind that a quick response after running Trust-Certificate.ps1 does not prove that this method worked, because it can also be the period in which Windows does not time out, as described in [Reproducibility and known limitations](#reproducibility-and-known-limitations). Please read the result as described in [How to read a run](#how-to-read-a-run).
+Keep in mind that a quick response after running Trust-Certificate.ps1 does not prove that this method worked, because it can also be the period in which Windows does not time out, as described in [Reproducibility and known limitations](#reproducibility-and-known-limitations). Please refer to [How to read a run](#how-to-read-a-run).
 
 > [!CAUTION]
 > A certificate in the Trusted Root Certification Authorities store is trusted by every program on the machine that uses this store. Only trust a certificate that you have verified to be your server's, for example by comparing its thumbprint, and remove it when you no longer need it. On a real client machine, import only the server's public certificate file, never its private key (the `.pfx` file).
