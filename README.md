@@ -260,16 +260,15 @@ Below are three ways to avoid the timeout in this demo. Try them one at a time, 
 
 ### Trust the server certificate on the client machine
 
-**Status: not tested yet.** The two scripts for this method have not been run at the time of writing, so I do not know whether this method avoids the timeout in this demo.
-
 The idea is to add the server's certificate to the Trusted Root Certification Authorities store of the client machine, so that Windows already trusts it when the client validates the server certificate. This is the usual way to deal with a self-signed server certificate. It adds only this one certificate to the store, and it does not change how Windows handles any other certificate, unlike the two Group Policy settings below. It only affects programs on this machine that connect to a server presenting this certificate. In this demo, the server and the client run on the same machine, so this is also the client machine.
 
-How I plan to try it:
+Here's how to try it:
 
-1. Follow Steps 1 to 7 and confirm that the clients time out. If they do not, wait and try again (see [Reproducibility and known limitations](#reproducibility-and-known-limitations)).
-2. Run [Trust-Certificate.ps1](Trust-Certificate.ps1) **as administrator**. It finds the certificate that is bound to port 8443 (the one the server really uses), exports only its public part, and imports it into `Cert:\LocalMachine\Root`.
-3. Run the clients again, and look at the CAPI2 log as in Step 8.
-4. To undo it, run [Untrust-Certificate.ps1](Untrust-Certificate.ps1) **as administrator**.
+1. Keep the clients not running for a long time, to ensure that Windows does not remember the certification result.
+2. Follow Steps 1 to 6, except step 3.
+3. Run [Trust-Certificate.ps1](Trust-Certificate.ps1) **as administrator**. It finds the certificate that is bound to port 8443 (the one the server really uses), exports only its public part, and imports it into `Cert:\LocalMachine\Root`.
+4. Run the clients again, and look at the CAPI2 log as in Step 8.
+5. To undo it, run [Untrust-Certificate.ps1](Untrust-Certificate.ps1) **as administrator**.
 
 Keep in mind that a quick response after running Trust-Certificate.ps1 does not prove that this method worked, because it can also be the period in which Windows does not time out, as described in [Reproducibility and known limitations](#reproducibility-and-known-limitations). Please refer to [How to read a run](#how-to-read-a-run).
 
