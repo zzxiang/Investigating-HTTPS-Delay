@@ -191,7 +191,7 @@ These are the outputs of single runs. In other runs, blocking outbound traffic d
 
 ### Step 8: Inspect the CAPI2 log
 
-In Event Viewer, open the CAPI2 log and look for Event ID 52 ("Retrieve Object from Network") followed by Event ID 53, and later Event ID 20, which marks the completion of retrieving a third-party root certificate from the network. But note that  not every request left such events.
+In Event Viewer, open the CAPI2 log and look for Event ID 52 ("Retrieve Object from Network") followed by Event ID 53, and later Event ID 20, which marks the completion of retrieving a third-party root certificate from the network. Not every request left such events; see [How to read a run](#how-to-read-a-run).
 
 ### Step 9: Clean up
 
@@ -224,6 +224,14 @@ This demo does not behave the same way in every run. The two points below are ob
 
 1. **CAPI2 events may not appear.** In some runs, an HTTPS request left no Event ID 52 or 53 in the CAPI2 log.
 2. **Blocking outbound traffic does not always produce a timeout.** In my runs, after a timeout had happened once, Windows seemed not to time out again for a period of time. Restarting the machine did not change this. I do not know why, and I do not know how long this period lasts.
+
+### How to read a run
+
+What I can rely on is what a given run showed. What I could not rely on is that the next run shows the same. So I read each run like this:
+
+1. **The elapsed time printed by the client is what I go by.** The client prints it in every run (see Step 7). I count a run as showing the timeout only if the client timed out, or took clearly longer than the baseline from Step 3.
+2. **The CAPI2 events are supporting evidence.** When Event ID 52 and 53 appear, they show that Windows tried to retrieve an object from the network. When they do not appear, I do not know why, so I do not take their absence to mean that Windows did not try.
+3. **The outputs in this README are single runs.** Please treat them as examples of what a run looked like, not as results that every run will give.
 
 If you do not see the behavior, a few things are worth confirming first. These are only the preconditions of the steps above, not a fix for the two observations:
 
@@ -263,7 +271,7 @@ How I plan to try it:
 3. Run the clients again, and look at the CAPI2 log as in Step 8.
 4. To undo it, run [Untrust-Certificate.ps1](Untrust-Certificate.ps1) **as administrator**.
 
-Keep in mind that a quick response after running Trust-Certificate.ps1 does not prove that this method worked, because it can also be the period in which Windows does not time out, as described in [Reproducibility and known limitations](#reproducibility-and-known-limitations). The CAPI2 log may help, but it is not reliable either.
+Keep in mind that a quick response after running Trust-Certificate.ps1 does not prove that this method worked, because it can also be the period in which Windows does not time out, as described in [Reproducibility and known limitations](#reproducibility-and-known-limitations). Please read the result as described in [How to read a run](#how-to-read-a-run).
 
 > [!CAUTION]
 > A certificate in the Trusted Root Certification Authorities store is trusted by every program on the machine that uses this store. Only trust a certificate that you have verified to be your server's, for example by comparing its thumbprint, and remove it when you no longer need it. On a real client machine, import only the server's public certificate file, never its private key (the `.pfx` file).
