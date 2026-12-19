@@ -40,6 +40,8 @@ The **Admin** column says whether the script needs an elevated PowerShell (run a
 | [Remove-Registry.ps1](Remove-Registry.ps1) | Yes | Deletes two registry values that hold the certificate auto-update state, to force a fresh network request during validation |
 | [Generate-Certificate.ps1](Generate-Certificate.ps1) | Yes | Optional. Creates a self-signed certificate and exports it as a `.crt` and a `.pfx` file |
 | [Verify-Certificate.ps1](Verify-Certificate.ps1) | Yes | Optional. Verifies the exported certificate with `certutil` and prints the related CAPI2 events, without using a client |
+| [Trust-Certificate.ps1](Trust-Certificate.ps1) | Yes | Optional. Adds the certificate bound to port 8443 to the machine's Trusted Root Certification Authorities store (see [Ways to avoid the timeout](#ways-to-avoid-the-timeout)) |
+| [Untrust-Certificate.ps1](Untrust-Certificate.ps1) | Yes | Optional. Removes that certificate from the Trusted Root Certification Authorities store again |
 
 ## Background
 
@@ -195,14 +197,15 @@ In Event Viewer, open the CAPI2 log and look for Event ID 52 ("Retrieve Object f
 
 1. Run [Remove-Firewall-Rule.ps1](Remove-Firewall-Rule.ps1) **as administrator**. A machine restart may be needed before Internet access fully recovers.
 2. Run [Unbind-Certificate.ps1](Unbind-Certificate.ps1) **as administrator** to remove the certificate binding from port 8443. The certificate itself stays in the Windows certificate store; remove it manually if you want to: press `Windows Key + R`, run `certlm.msc`, and open `Personal → Certificates`, look for the entry issued to `Zhixiang.CAPI2-HTTPS-Timeout`.
-3. If you no longer need the CAPI2 log, turn it off again:
+3. If you ran [Trust-Certificate.ps1](Trust-Certificate.ps1), run [Untrust-Certificate.ps1](Untrust-Certificate.ps1) **as administrator** to remove the certificate from the Trusted Root Certification Authorities store.
+4. If you no longer need the CAPI2 log, turn it off again:
 
    ```powershell
    wevtutil sl Microsoft-Windows-CAPI2/Operational /e:false
    ```
 
-4. If you changed any Group Policy setting described below, set it back as well.
-5. Step 5 deleted two registry values. None of the scripts in this repository restores them.
+5. If you changed any Group Policy setting described below, set it back as well.
+6. Step 5 deleted two registry values. None of the scripts in this repository restores them.
 
 ## Optional: trigger the events without a client
 
@@ -245,7 +248,27 @@ I have not found official documentation that explains why the application-level 
 
 ## Ways to avoid the timeout
 
-The way Windows retrieves certificates can be configured with **Group Policy**.
+Below are three ways to avoid the timeout in this demo. Try them one at a time, and undo each one (see Step 9) before you try the next. Otherwise you cannot tell which one made the difference.
+
+### Trust the server certificate on the client machine
+
+**Status: not tested yet.** The two scripts for this method have not been run at the time of writing, so I do not know whether this method avoids the timeout in this demo.
+
+The idea is to add the server's certificate to the Trusted Root Certification Authorities store of the client machine, so that Windows already trusts it when the client validates the server certificate. This is the usual way to deal with a self-signed server certificate. It adds only this one certificate to the store, and it does not change how Windows handles any other certificate, unlike the two Group Policy settings below. It only affects programs on this machine that connect to a server presenting this certificate. In this demo, the server and the client run on the same machine, so this is also the client machine.
+
+How I plan to try it:
+
+1. Follow Steps 1 to 7 and confirm that the clients time out. If they do not, wait and try again (see [Reproducibility and known limitations](#reproducibility-and-known-limitations)).
+2. Run [Trust-Certificate.ps1](Trust-Certificate.ps1) **as administrator**. It finds the certificate that is bound to port 8443 (the one the server really uses), exports only its public part, and imports it into `Cert:\LocalMachine\Root`.
+3. Run the clients again, and look at the CAPI2 log as in Step 8.
+4. To undo it, run [Untrust-Certificate.ps1](Untrust-Certificate.ps1) **as administrator**.
+
+Keep in mind that a quick response after running Trust-Certificate.ps1 does not prove that this method worked, because it can also be the period in which Windows does not time out, as described in [Reproducibility and known limitations](#reproducibility-and-known-limitations). The CAPI2 log may help, but it is not reliable either.
+
+> [!CAUTION]
+> A certificate in the Trusted Root Certification Authorities store is trusted by every program on the machine that uses this store. Only trust a certificate that you have verified to be your server's, for example by comparing its thumbprint, and remove it when you no longer need it. On a real client machine, import only the server's public certificate file, never its private key (the `.pfx` file).
+
+The other two ways use **Group Policy**, which can configure how Windows retrieves certificates.
 
 ### Turn off automatic root certificate updates
 
