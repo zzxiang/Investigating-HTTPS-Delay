@@ -195,7 +195,7 @@ In Event Viewer, open the CAPI2 log and look for Event ID 52 ("Retrieve Object f
 ### Step 9: Clean up
 
 1. Run [Remove-Firewall-Rule.ps1](Remove-Firewall-Rule.ps1) **as administrator**. A machine restart may be needed before Internet access fully recovers.
-2. Run [Unbind-Certificate.ps1](Unbind-Certificate.ps1) **as administrator** to remove the certificate binding from port 8443. The certificate itself stays in the Windows certificate store; remove it manually if you want to.
+2. Run [Unbind-Certificate.ps1](Unbind-Certificate.ps1) **as administrator** to remove the certificate binding from port 8443. The certificate itself stays in the Windows certificate store; remove it manually if you want to: press `Windows Key + R`, run `certlm.msc`, and open `Personal → Certificates`, look for the entry issued to `Zhixiang.CAPI2-HTTPS-Timeout`.
 3. If you no longer need the CAPI2 log, turn it off again:
 
    ```powershell
