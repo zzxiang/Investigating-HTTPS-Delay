@@ -2,8 +2,8 @@
 
 Try to reproduce an HTTPS timeout that may be caused by a quiet Windows behavior, and look for it in the CAPI2 event log.
 
-> [!IMPORTANT]
-> This demo does not behave the same way in every run. In my runs, the CAPI2 events did not always appear, and blocking outbound traffic did not always produce a timeout. Please read [Reproducibility and known limitations](#reproducibility-and-known-limitations) before you start.
+> [!NOTE]
+> Once the timeout is reproduced and the related CAPI2 event log are observed, they won't be able reproduced for a while, possibly due to cache. Please read [Reproducibility and known limitations](#reproducibility-and-known-limitations) about this.
 
 ## Overview
 
