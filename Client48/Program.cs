@@ -1,19 +1,26 @@
 using System;
 using System.Diagnostics;
+using System.Globalization;
 using System.Net.Http;
 using System.Threading.Tasks;
 
 internal static class Program
 {
-    private static async Task Main()
+    private static async Task Main(string[] args)
     {
+        var timeoutSeconds = args.Length > 0 &&
+                             double.TryParse(args[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var parsedTimeoutSeconds) &&
+                             parsedTimeoutSeconds > 0
+            ? parsedTimeoutSeconds
+            : 20d;
+
         using (var handler = new HttpClientHandler
         {
             ServerCertificateCustomValidationCallback = (request, certificate, chain, sslErrors) => true,
         })
         using (var client = new HttpClient(handler)
         {
-            Timeout = TimeSpan.FromSeconds(5),
+            Timeout = TimeSpan.FromSeconds(timeoutSeconds),
         })
         {
             var stopwatch = Stopwatch.StartNew();
@@ -40,7 +47,10 @@ internal static class Program
             finally
             {
                 stopwatch.Stop();
-                Console.WriteLine("Client elapsed time: {0:F2} ms", stopwatch.Elapsed.TotalMilliseconds);
+                Console.WriteLine(
+                    "Client timeout: {0:F2} s; elapsed time: {1:F2} ms",
+                    timeoutSeconds,
+                    stopwatch.Elapsed.TotalMilliseconds);
             }
         }
     }

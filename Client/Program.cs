@@ -1,4 +1,11 @@
 using System.Diagnostics;
+using System.Globalization;
+
+var timeoutSeconds = args.Length > 0 &&
+                     double.TryParse(args[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var parsedTimeoutSeconds) &&
+                     parsedTimeoutSeconds > 0
+    ? parsedTimeoutSeconds
+    : 20d;
 
 using var handler = new HttpClientHandler
 {
@@ -7,7 +14,7 @@ using var handler = new HttpClientHandler
 
 using var client = new HttpClient(handler)
 {
-    Timeout = TimeSpan.FromSeconds(5),
+    Timeout = TimeSpan.FromSeconds(timeoutSeconds),
 };
 var stopwatch = Stopwatch.StartNew();
 Console.WriteLine($"Client sending request at {DateTimeOffset.Now:O}");
@@ -27,5 +34,5 @@ catch (Exception exception)
 finally
 {
     stopwatch.Stop();
-    Console.WriteLine($"Client elapsed time: {stopwatch.Elapsed.TotalMilliseconds:F2} ms");
+    Console.WriteLine($"Client timeout: {timeoutSeconds:F2} s; elapsed time: {stopwatch.Elapsed.TotalMilliseconds:F2} ms");
 }
