@@ -187,7 +187,7 @@ Client received exception at 2026-11-28T22:18:19.3164587+09:00: TaskCanceledExce
 Client elapsed time: 11319.91 ms
 ```
 
-These are the outputs of single runs. In other runs, blocking outbound traffic did not always produce a timeout, so a client may return normally here (see [Reproducibility and known limitations](#reproducibility-and-known-limitations)). In my runs, when this happened, waiting for a while and running the clients again brought the timeout back, and I sometimes had to repeat this several times. However, I do not know how long to wait.
+Notice that once the response delay is reproduced, it won't be able reproduced for a while, possibly due to cache. When this happened, waiting for a while and running the clients again brings the delay back.
 
 ### Step 8: Inspect the CAPI2 log
 
