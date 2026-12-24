@@ -1,6 +1,6 @@
 # Create a self-signed certificate (for testing/local development)
 # Need to run PowerShell as Administrator
-$cert = New-SelfSignedCertificate -DnsName "Zhixiang.CAPI2-HTTPS-Timeout"
+$cert = New-SelfSignedCertificate -DnsName "Zhixiang.Investigating-HTTPS-Delay"
 $thumbprint = $cert.Thumbprint
 Write-Host "Created a self-signed certificate"
 

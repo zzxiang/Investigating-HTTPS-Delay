@@ -1,9 +1,6 @@
-# CAPI2 HTTPS Timeout
+# Investigating HTTPS Delay
 
 Try to reproduce an HTTPS timeout that may be caused by a quiet Windows behavior, and look for it in the CAPI2 event log.
-
-> [!NOTE]
-> Once the timeout is reproduced and the related CAPI2 event log are observed, they won't be able reproduced for a while, possibly due to cache. Please read [Reproducibility and known limitations](#reproducibility-and-known-limitations) about this.
 
 ## Overview
 
@@ -140,7 +137,7 @@ To check the rule:
 
 1. Press `Windows Key + R`, type `wf.msc`, and press **Enter** to open Windows Defender Firewall with Advanced Security.
 2. Click **Outbound Rules** in the left-hand column.
-3. Find the rule named "Zhixiang.CAPI2-HTTPS-Timeout".
+3. Find the rule named "Zhixiang.Investigating-HTTPS-Delay".
 
 Then try to reach any website, for example `ping github.com`, to confirm that Internet access is blocked.
 
@@ -196,7 +193,7 @@ In Event Viewer, open the CAPI2 log and look for Event ID 52 ("Retrieve Object f
 ### Step 9: Clean up
 
 1. Run [Remove-Firewall-Rule.ps1](Remove-Firewall-Rule.ps1) **as administrator**. A machine restart may be needed before Internet access fully recovers.
-2. Run [Unbind-Certificate.ps1](Unbind-Certificate.ps1) **as administrator** to remove the certificate binding from port 8443. The certificate itself stays in the Windows certificate store; remove it manually if you want to: press `Windows Key + R`, run `certlm.msc`, and open `Personal → Certificates`, look for the entry issued to `Zhixiang.CAPI2-HTTPS-Timeout`.
+2. Run [Unbind-Certificate.ps1](Unbind-Certificate.ps1) **as administrator** to remove the certificate binding from port 8443. The certificate itself stays in the Windows certificate store; remove it manually if you want to: press `Windows Key + R`, run `certlm.msc`, and open `Personal → Certificates`, look for the entry issued to `Zhixiang.Investigating-HTTPS-Delay`.
 3. If you ran [Trust-Certificate.ps1](Trust-Certificate.ps1), run [Untrust-Certificate.ps1](Untrust-Certificate.ps1) **as administrator** to remove the certificate from the Trusted Root Certification Authorities store.
 4. If you no longer need the CAPI2 log, turn it off again:
 
@@ -211,7 +208,7 @@ In Event Viewer, open the CAPI2 log and look for Event ID 52 ("Retrieve Object f
 
 You may also be able to trigger a similar network retrieval without running a client, by verifying a certificate with `certutil`.
 
-1. Run [Generate-Certificate.ps1](Generate-Certificate.ps1). It creates a self-signed certificate and exports it as `Zhixiang.CAPI2-HTTPS-Timeout.crt` and `Zhixiang.CAPI2-HTTPS-Timeout.pfx`.
+1. Run [Generate-Certificate.ps1](Generate-Certificate.ps1). It creates a self-signed certificate and exports it as `Zhixiang.Investigating-HTTPS-Delay.crt` and `Zhixiang.Investigating-HTTPS-Delay.pfx`.
 2. With Steps 4 and 5 applied, run [Verify-Certificate.ps1](Verify-Certificate.ps1) **as administrator**. The script turns on the CAPI2 log, verifies the `.crt` file with `certutil -verify`, and then prints the events with ID 20, 52 and 53 recorded in the last 20 seconds. Event ID 20 marks the completion of retrieving a third-party root certificate from the network. If no such event was recorded, the script says so. When the script ends, it restores the log to its previous setting, so Step 6 is not needed for it.
 3. In my runs, I sometimes had to wait and run step 2 again to make the timeout and the events show up again. However, I do not know how long to wait.
 

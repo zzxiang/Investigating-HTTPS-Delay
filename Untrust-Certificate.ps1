@@ -7,7 +7,7 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
 
 # Remove every certificate with this subject from the store, so repeated runs of
 # Bind-New-Certificate.ps1 and Trust-Certificate.ps1 leave nothing behind.
-$subject = "CN=Zhixiang.CAPI2-HTTPS-Timeout"
+$subject = "CN=Zhixiang.Investigating-HTTPS-Delay"
 $certs = @(Get-ChildItem -Path Cert:\LocalMachine\Root | Where-Object { $_.Subject -eq $subject })
 if ($certs.Count -eq 0) {
     Write-Host "No certificate with the subject $subject was found in Cert:\LocalMachine\Root."

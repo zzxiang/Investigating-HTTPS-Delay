@@ -16,7 +16,7 @@ try {
     }
 
     # This is the only command that actually performs the verification.
-    certutil -verify "Zhixiang.CAPI2-HTTPS-Timeout.crt"
+    certutil -verify "Zhixiang.Investigating-HTTPS-Delay.crt"
 
     # Show relevant events recorded during the 20 seconds immediately before this query.
     $startTime = (Get-Date).AddSeconds(-20)

@@ -1,2 +1,2 @@
 # Need Administrator privilige
-netsh advfirewall firewall delete rule name="Zhixiang.CAPI2-HTTPS-Timeout"
+netsh advfirewall firewall delete rule name="Zhixiang.Investigating-HTTPS-Delay"
