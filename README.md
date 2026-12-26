@@ -204,8 +204,6 @@ Client received exception at 2026-12-26T14:08:10.9078950+09:00: TaskCanceledExce
 Client timeout: 5.00 s; elapsed time: 12138.65 ms
 ```
 
- See [Understand the results](#understand-the-results).
-
 ### Step 10: Clean up
 
 1. Run [Remove-Firewall-Rule.ps1](Remove-Firewall-Rule.ps1) **as administrator**. A machine restart may be needed before Internet access fully recovers.
